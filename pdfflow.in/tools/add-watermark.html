@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Add Watermark to PDF - PDFFlow</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f5f7fa; color: #1f2937; }
+
+    /* Download Overlay */
+    .download-overlay {
+      position: fixed; inset: 0; background: white; z-index: 10000;
+      display: none; justify-content: center; align-items: center; flex-direction: column;
+    }
+    .download-overlay.show { display: flex; }
+
+    .progress-container { width: 320px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .download-spinner {
+      width: 48px; height: 48px; border: 3px solid #e5e7eb; border-top-color: #10b981;
+      border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .downloading-text { font-size: 18px; font-weight: 600; margin-bottom: 18px; }
+    .progress-bar-bg { width: 100%; height: 4px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin: 10px 0; }
+    .progress-fill { width: 0%; height: 100%; background: #10b981; transition: width 0.2s ease; }
+    .progress-percent { font-size: 13px; color: #10b981; font-weight: 600; }
+
+    /* Navigation */
+    .page-header { background: white; border-bottom: 1px solid #e5e7eb; padding: 16px 24px; position: sticky; top: 0; z-index: 100; }
+    .logo-section { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .logo-icon {
+      width: 36px; height: 36px; background: linear-gradient(135deg, #10b981, #047857);
+      border-radius: 10px; display: flex; justify-content: center; align-items: center;
+    }
+    .logo-icon svg { width: 18px; height: 18px; color: white; }
+    .logo-text { font-size: 20px; font-weight: 800; }
+    .logo-text span:first-child { color: #1e293b; }
+    .logo-text span:last-child { color: #10b981; }
+
+    /* Navigation Bar with Horizontal Scroll */
+    .nav-bar {
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 12px 24px;
+    }
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .home-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: #f3f4f6;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #374151;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .home-btn:hover {
+      background: #10b981;
+      color: white;
+    }
+    .divider {
+      width: 1px;
+      height: 24px;
+      background: #e5e7eb;
+    }
+    .tools-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      flex: 1;
+      scrollbar-width: thin;
+    }
+    .tools-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+    .tools-scroll a {
+      padding: 6px 14px;
+      background: #f3f4f6;
+      border-radius: 20px;
+      text-decoration: none;
+      color: #4b5563;
+      font-size: 13px;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .tools-scroll a:hover {
+      background: #e5e7eb;
+    }
+    .tools-scroll a.active {
+      background: #10b981;
+      color: white;
+    }
+
+    .tool-container { max-width: 1200px; margin: 0 auto; padding: 36px 24px; }
+    .tool-title { font-size: 30px; font-weight: 800; margin-bottom: 8px; }
+    .tool-desc { color: #6b7280; margin-bottom: 28px; }
+
+    .watermark-wrapper { display: grid; grid-template-columns: 360px 1fr; gap: 28px; }
+    .settings-panel, .preview-panel {
+      background: white; border-radius: 18px; padding: 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .settings-panel h3 { font-size: 18px; margin-bottom: 18px; }
+    .control-group { margin-bottom: 18px; }
+    .control-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .control-group input[type="text"], .control-group input[type="color"] {
+      width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 10px; outline: none;
+    }
+    .control-group input[type="range"] { width: 100%; accent-color: #10b981; cursor: pointer; }
+
+    .range-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .range-value { color: #10b981; font-size: 14px; font-weight: 700; }
+
+    .position-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+    .pos-btn {
+      border: 1px solid #d1d5db; background: #fff; border-radius: 12px; padding: 10px 8px;
+      font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+    }
+    .pos-btn:hover { border-color: #10b981; color: #10b981; background: #ecfdf5; }
+    .pos-btn.active { background: #10b981; color: white; border-color: #10b981; }
+
+    .helper-note {
+      margin-top: 12px; background: #f8fafc; border-radius: 12px; padding: 14px;
+      color: #64748b; font-size: 13px; line-height: 1.55;
+    }
+
+    .upload-zone {
+      border: 2px dashed #d1d5db; border-radius: 14px; padding: 38px 20px; text-align: center;
+      cursor: pointer; transition: all 0.2s ease; margin-bottom: 18px;
+    }
+    .upload-zone:hover, .upload-zone.drag-over { border-color: #10b981; background: #ecfdf5; }
+    .upload-zone i { font-size: 40px; color: #9ca3af; margin-bottom: 12px; }
+
+    .preview-area-wrap { display: none; }
+    .file-info {
+      display: none; margin-bottom: 16px; padding: 10px 12px; background: #ecfdf5;
+      color: #047857; border-radius: 10px; font-size: 13px; font-weight: 600;
+    }
+
+    .preview-area {
+      background: #f9fafb; border-radius: 14px; min-height: 420px; padding: 16px;
+      display: flex; justify-content: center; align-items: center; overflow: auto;
+    }
+
+    canvas {
+      background: white; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      max-width: 100%; height: auto;
+    }
+
+    /* Page Navigation with Hover Effects */
+    .page-nav {
+      display: none; justify-content: center; align-items: center; gap: 14px; margin-top: 18px;
+    }
+    .nav-page-btn {
+      border: 1px solid #d1d5db; background: white; border-radius: 10px;
+      padding: 9px 16px; cursor: pointer; font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .nav-page-btn:hover:not(:disabled) {
+      background: #10b981;
+      border-color: #10b981;
+      color: white;
+      transform: translateY(-2px);
+    }
+    .nav-page-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .page-info {
+      background: #f3f4f6; padding: 9px 14px; border-radius: 10px; font-weight: 700;
+    }
+
+    .download-btn {
+      width: 100%; margin-top: 20px; border: none; border-radius: 14px; padding: 14px 16px;
+      background: #10b981; color: white; font-weight: 700; cursor: pointer; font-size: 15px;
+      transition: all 0.2s ease;
+    }
+    .download-btn:hover:not(:disabled) {
+      background: #059669;
+      transform: translateY(-2px);
+    }
+    .download-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Why Choose PDFFlow Section */
+    .features-section {
+      max-width: 1200px;
+      margin: 60px auto 40px;
+      padding: 0 24px;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      margin-top: 40px;
+    }
+    .feature-card {
+      background: white;
+      border-radius: 20px;
+      padding: 30px 24px;
+      text-align: center;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+      transition: all 0.3s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -12px rgba(16,185,129,0.2);
+    }
+    .feature-icon {
+      width: 70px;
+      height: 70px;
+      background: #d1fae5;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+    }
+    .feature-icon i { font-size: 32px; color: #10b981; }
+    .feature-card h3 { font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+    .feature-card p { color: #6b7280; font-size: 14px; line-height: 1.5; }
+
+    /* Feedback Button */
+    .feedback-btn {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #10b981;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 50px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(16,185,129,0.3);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s;
+    }
+    .feedback-btn:hover {
+      background: #059669;
+      transform: scale(1.05);
+    }
+
+    /* Feedback Modal */
+    .feedback-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .feedback-modal.show { display: flex; }
+    .feedback-content {
+      background: white;
+      border-radius: 24px;
+      max-width: 450px;
+      width: 90%;
+      padding: 30px;
+      position: relative;
+    }
+    .close-modal {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #9ca3af;
+    }
+    .rating-stars {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    .rating-stars i {
+      font-size: 40px;
+      color: #d1d5db;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .rating-stars i:hover,
+    .rating-stars i.active { color: #fbbf24; }
+    .feedback-text {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      margin: 15px 0;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .submit-feedback {
+      width: 100%;
+      padding: 12px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed; right: 24px; bottom: 24px; padding: 12px 18px; border-radius: 10px;
+      color: white; font-size: 13px; z-index: 9999; animation: toastIn 0.25s ease;
+    }
+    .toast.success { background: #10b981; }
+    .toast.error { background: #ef4444; }
+    .toast.info { background: #3b82f6; }
+    @keyframes toastIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @media (max-width: 900px) {
+      .watermark-wrapper { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: 1fr; gap: 20px; }
+      .nav-container { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Download Overlay -->
+  <div id="downloadOverlay" class="download-overlay">
+    <div class="progress-container">
+      <div class="download-spinner"></div>
+      <div class="downloading-text">Processing PDF...</div>
+      <div class="progress-bar-bg"><div id="progressFill" class="progress-fill"></div></div>
+      <div id="progressPercent" class="progress-percent">0%</div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="logo-section">
+      <div class="logo" onclick="location.href='/'">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+        </div>
+        <div class="logo-text"><span>PDF</span><span>Flow</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Bar with Home and Horizontal Scroll Tools -->
+  <div class="nav-bar">
+    <div class="nav-container">
+      <a href="/" class="home-btn"><i class="fas fa-home"></i> Home</a>
+      <div class="divider"></div>
+      <div class="tools-scroll">
+        <a href="/tools/merge-pdf.html">Merge PDFs</a>
+        <a href="/tools/add-watermark.html" class="active">Add Watermark</a>
+        <a href="/tools/compress-pdf.html">Compress PDF</a>
+        <a href="/tools/protect-pdf.html">Protect PDF</a>
+        <a href="/tools/unlock-pdf.html">Unlock PDF</a>
+        <a href="/tools/word-to-pdf.html">Word to PDF</a>
+        <a href="/tools/pdf-summarize.html">PDF Summarize</a>
+        <a href="/tools/pdf-to-word.html">PDF to Word</a>
+        <a href="/tools/sign-pdf.html">Sign PDF</a>
+        <a href="/tools/edit-pdf.html">Edit PDF</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Tool Container -->
+  <div class="tool-container">
+    <h1 class="tool-title">Add Watermark to PDF</h1>
+    <p class="tool-desc">What you see in preview is what gets downloaded.</p>
+
+    <div class="watermark-wrapper">
+      <div class="settings-panel">
+        <h3>Watermark Settings</h3>
+
+        <div class="control-group">
+          <label for="wmText">Watermark Text</label>
+          <input type="text" id="wmText" value="CONFIDENTIAL">
+        </div>
+
+        <div class="control-group">
+          <div class="range-head">
+            <label for="wmSize">Text Size</label>
+            <span class="range-value" id="sizeVal">60px</span>
+          </div>
+          <input type="range" id="wmSize" min="16" max="160" value="60">
+        </div>
+
+        <div class="control-group">
+          <div class="range-head">
+            <label for="wmOpacity">Opacity</label>
+            <span class="range-value" id="opacityVal">35%</span>
+          </div>
+          <input type="range" id="wmOpacity" min="5" max="100" value="35">
+        </div>
+
+        <div class="control-group">
+          <label for="wmColor">Text Color</label>
+          <input type="color" id="wmColor" value="#000000">
+        </div>
+
+        <div class="control-group">
+          <div class="range-head">
+            <label for="wmRot">Text Rotation</label>
+            <span class="range-value" id="rotVal">-42°</span>
+          </div>
+          <input type="range" id="wmRot" min="-90" max="90" value="-42">
+        </div>
+
+        <div class="control-group">
+          <div class="range-head">
+            <label for="wmPosX">Horizontal Position</label>
+            <span class="range-value" id="posXVal">50%</span>
+          </div>
+          <input type="range" id="wmPosX" min="0" max="100" value="50">
+        </div>
+
+        <div class="control-group">
+          <div class="range-head">
+            <label for="wmPosY">Vertical Position</label>
+            <span class="range-value" id="posYVal">50%</span>
+          </div>
+          <input type="range" id="wmPosY" min="0" max="100" value="50">
+        </div>
+
+        <div class="control-group">
+          <label>Quick Position</label>
+          <div class="position-grid">
+            <button class="pos-btn" data-x="15" data-y="15">Top Left</button>
+            <button class="pos-btn" data-x="50" data-y="15">Top Center</button>
+            <button class="pos-btn" data-x="85" data-y="15">Top Right</button>
+
+            <button class="pos-btn" data-x="15" data-y="50">Mid Left</button>
+            <button class="pos-btn active" data-x="50" data-y="50">Center</button>
+            <button class="pos-btn" data-x="85" data-y="50">Mid Right</button>
+
+            <button class="pos-btn" data-x="15" data-y="85">Bottom Left</button>
+            <button class="pos-btn" data-x="50" data-y="85">Bottom Center</button>
+            <button class="pos-btn" data-x="85" data-y="85">Bottom Right</button>
+          </div>
+        </div>
+
+        <div class="helper-note">
+          <i class="fas fa-info-circle"></i> Click position buttons or drag sliders to adjust watermark placement.
+        </div>
+      </div>
+
+      <div class="preview-panel">
+        <div id="dropZone" class="upload-zone">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <p>Drag & drop PDF here or <strong style="color:#10b981;">browse</strong></p>
+          <input type="file" id="pdfInput" accept="application/pdf,.pdf" style="display:none;">
+        </div>
+
+        <div id="fileInfo" class="file-info"></div>
+
+        <div id="previewWrap" class="preview-area-wrap">
+          <div class="preview-area">
+            <canvas id="previewCanvas"></canvas>
+          </div>
+
+          <div id="pageNav" class="page-nav">
+            <button id="prevBtn" class="nav-page-btn"><i class="fas fa-chevron-left"></i> Previous</button>
+            <span id="pageInfo" class="page-info">Page 1 of 1</span>
+            <button id="nextBtn" class="nav-page-btn">Next <i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <button id="downloadBtn" class="download-btn" disabled>
+          <i class="fas fa-download"></i> Download Watermarked PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why Choose PDFFlow Section -->
+  <div class="features-section">
+    <div style="text-align: center; margin-bottom: 20px;">
+      <h2 style="font-size: 28px; font-weight: 700;">Why Choose PDFFlow?</h2>
+      <p style="color: #6b7280; margin-top: 8px;">Built with modern technology for the best PDF experience</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+        <h3>Secure & Private</h3>
+        <p>Your files never leave your device. Processed entirely in your browser.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+        <h3>Lightning Fast</h3>
+        <p>Process PDFs in seconds with our optimized engine.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fas fa-infinity"></i></div>
+        <h3>Completely Free</h3>
+        <p>No hidden costs, no premium plans. All tools are free forever.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Button -->
+  <button class="feedback-btn" id="feedbackBtn">
+    <i class="fas fa-comment-dots"></i> Feedback
+  </button>
+
+  <!-- Feedback Modal -->
+  <div id="feedbackModal" class="feedback-modal">
+    <div class="feedback-content">
+      <button class="close-modal" onclick="closeFeedback()">&times;</button>
+      <h3 style="font-size: 20px; margin-bottom: 8px;">Share Your Feedback</h3>
+      <p style="color: #6b7280; margin-bottom: 16px;">How was your experience?</p>
+
+      <div class="rating-stars" id="ratingStars">
+        <i class="far fa-star" data-rating="1"></i>
+        <i class="far fa-star" data-rating="2"></i>
+        <i class="far fa-star" data-rating="3"></i>
+        <i class="far fa-star" data-rating="4"></i>
+        <i class="far fa-star" data-rating="5"></i>
+      </div>
+
+      <textarea id="feedbackText" class="feedback-text" rows="3" placeholder="Tell us what you think... (Optional)"></textarea>
+
+      <div style="margin: 12px 0;">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input type="checkbox" id="allowContact"> I'm open to being contacted
+        </label>
+      </div>
+
+      <button class="submit-feedback" onclick="submitFeedback()">
+        <i class="fas fa-paper-plane"></i> Submit Feedback
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+      let originalPdfBytes = null;
+      let pdfDoc = null;
+      let currentPage = 1;
+      let totalPages = 0;
+      let currentFileName = 'watermarked';
+      let selectedRating = 0;
+
+      const dropZone = document.getElementById('dropZone');
+      const pdfInput = document.getElementById('pdfInput');
+      const fileInfo = document.getElementById('fileInfo');
+      const previewWrap = document.getElementById('previewWrap');
+      const previewCanvas = document.getElementById('previewCanvas');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const pageNav = document.getElementById('pageNav');
+      const pageInfoSpan = document.getElementById('pageInfo');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+
+      const wmText = document.getElementById('wmText');
+      const wmSize = document.getElementById('wmSize');
+      const wmOpacity = document.getElementById('wmOpacity');
+      const wmColor = document.getElementById('wmColor');
+      const wmRot = document.getElementById('wmRot');
+      const wmPosX = document.getElementById('wmPosX');
+      const wmPosY = document.getElementById('wmPosY');
+
+      const sizeVal = document.getElementById('sizeVal');
+      const opacityVal = document.getElementById('opacityVal');
+      const rotVal = document.getElementById('rotVal');
+      const posXVal = document.getElementById('posXVal');
+      const posYVal = document.getElementById('posYVal');
+
+      const downloadOverlay = document.getElementById('downloadOverlay');
+      const progressFill = document.getElementById('progressFill');
+      const progressPercent = document.getElementById('progressPercent');
+
+      const posButtons = document.querySelectorAll('.pos-btn');
+
+      function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+      }
+
+      function updateProgress(value) {
+        const safeValue = Math.max(0, Math.min(100, value));
+        progressFill.style.width = safeValue + '%';
+        progressPercent.textContent = Math.floor(safeValue) + '%';
+      }
+
+      function updateControlLabels() {
+        sizeVal.textContent = wmSize.value + 'px';
+        opacityVal.textContent = wmOpacity.value + '%';
+        rotVal.textContent = wmRot.value + '°';
+        posXVal.textContent = wmPosX.value + '%';
+        posYVal.textContent = wmPosY.value + '%';
+      }
+
+      function updateQuickButtons() {
+        posButtons.forEach(btn => {
+          const bx = parseInt(btn.dataset.x, 10);
+          const by = parseInt(btn.dataset.y, 10);
+          btn.classList.toggle(
+            'active',
+            bx === parseInt(wmPosX.value, 10) && by === parseInt(wmPosY.value, 10)
+          );
+        });
+      }
+
+      async function renderPageToCanvas(pageNumber, targetCanvas, exportScale = null) {
+        const page = await pdfDoc.getPage(pageNumber);
+        const baseViewport = page.getViewport({ scale: 1 });
+
+        let scale;
+        if (exportScale) {
+          scale = exportScale;
+        } else {
+          const container = document.querySelector('.preview-area');
+          const maxWidth = Math.max(container.clientWidth - 24, 300);
+          const maxHeight = 760;
+          scale = Math.min(maxWidth / baseViewport.width, maxHeight / baseViewport.height, 1.6);
+        }
+
+        const viewport = page.getViewport({ scale });
+        targetCanvas.width = viewport.width;
+        targetCanvas.height = viewport.height;
+
+        const ctx = targetCanvas.getContext('2d');
+        ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+        await page.render({
+          canvasContext: ctx,
+          viewport
+        }).promise;
+
+        const text = (wmText.value || 'WATERMARK').trim();
+        const fontSize = parseInt(wmSize.value, 10) * scale;
+        const opacity = parseInt(wmOpacity.value, 10) / 100;
+        const rotationDeg = parseInt(wmRot.value, 10);
+        const xPercent = parseInt(wmPosX.value, 10) / 100;
+        const yPercent = parseInt(wmPosY.value, 10) / 100;
+
+        const x = targetCanvas.width * xPercent;
+        const y = targetCanvas.height * yPercent;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotationDeg * Math.PI / 180);
+        ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+        ctx.fillStyle = wmColor.value;
+        ctx.globalAlpha = opacity;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+
+        return { width: targetCanvas.width, height: targetCanvas.height };
+      }
+
+      async function drawPreview() {
+        if (!pdfDoc) return;
+        await renderPageToCanvas(currentPage, previewCanvas);
+
+        pageInfoSpan.textContent = `Page ${currentPage} of ${totalPages}`;
+        prevBtn.disabled = currentPage <= 1;
+        nextBtn.disabled = currentPage >= totalPages;
+      }
+
+      async function loadPDF(file) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          originalPdfBytes = arrayBuffer;
+          currentFileName = (file.name || 'watermarked').replace(/\.pdf$/i, '');
+
+          pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          totalPages = pdfDoc.numPages;
+          currentPage = 1;
+
+          fileInfo.style.display = 'block';
+          fileInfo.innerHTML = `<i class="fas fa-check-circle"></i> ${file.name} (${totalPages} page${totalPages > 1 ? 's' : ''})`;
+
+          previewWrap.style.display = 'block';
+          downloadBtn.disabled = false;
+          pageNav.style.display = totalPages > 1 ? 'flex' : 'none';
+
+          await drawPreview();
+        } catch (error) {
+          console.error(error);
+          showToast('Failed to load PDF', 'error');
+        }
+      }
+
+      async function exportWatermarkedPDF() {
+        if (!pdfDoc) return;
+
+        downloadOverlay.classList.add('show');
+        updateProgress(2);
+
+        try {
+          const { jsPDF } = window.jspdf;
+          let pdf = null;
+
+          for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+            const exportCanvas = document.createElement('canvas');
+            const { width, height } = await renderPageToCanvas(pageNum, exportCanvas, 2);
+
+            const orientation = width > height ? 'landscape' : 'portrait';
+            const imgData = exportCanvas.toDataURL('image/jpeg', 0.95);
+
+            if (!pdf) {
+              pdf = new jsPDF({
+                orientation,
+                unit: 'px',
+                format: [width, height],
+                compress: true
+              });
+            } else {
+              pdf.addPage([width, height], orientation);
+            }
+
+            pdf.setPage(pageNum);
+            pdf.addImage(imgData, 'JPEG', 0, 0, width, height, undefined, 'FAST');
+
+            updateProgress(10 + (pageNum / totalPages) * 85);
+          }
+
+          pdf.save(`${currentFileName}-watermarked.pdf`);
+
+          updateProgress(100);
+          setTimeout(() => {
+            downloadOverlay.classList.remove('show');
+            showToast('PDF downloaded successfully');
+          }, 250);
+        } catch (error) {
+          console.error(error);
+          downloadOverlay.classList.remove('show');
+          showToast('Failed to export PDF', 'error');
+        }
+      }
+
+      // Feedback System
+      function initRatingStars() {
+        const stars = document.querySelectorAll('#ratingStars i');
+        stars.forEach(star => {
+          star.addEventListener('click', function () {
+            selectedRating = parseInt(this.dataset.rating, 10);
+            stars.forEach(s => {
+              const rating = parseInt(s.dataset.rating, 10);
+              if (rating <= selectedRating) {
+                s.className = 'fas fa-star';
+                s.style.color = '#fbbf24';
+              } else {
+                s.className = 'far fa-star';
+                s.style.color = '#d1d5db';
+              }
+            });
+          });
+        });
+      }
+
+      function resetFeedbackForm() {
+        document.getElementById('feedbackText').value = '';
+        selectedRating = 0;
+        document.querySelectorAll('#ratingStars i').forEach(s => {
+          s.className = 'far fa-star';
+          s.style.color = '#d1d5db';
+        });
+        document.getElementById('allowContact').checked = false;
+      }
+
+      window.submitFeedback = function () {
+        if (selectedRating === 0) {
+          showToast('Please select a rating', 'error');
+          return;
+        }
+
+        const feedback = {
+          rating: selectedRating,
+          message: document.getElementById('feedbackText').value,
+          contact: document.getElementById('allowContact').checked,
+          tool: 'Add Watermark',
+          date: new Date().toISOString(),
+          url: window.location.href
+        };
+
+        let allFeedback = JSON.parse(localStorage.getItem('pdfflow_feedback') || '[]');
+        allFeedback.push(feedback);
+        localStorage.setItem('pdfflow_feedback', JSON.stringify(allFeedback));
+
+        showToast('✓ Thank you for your feedback!', 'success');
+        closeFeedback();
+        resetFeedbackForm();
+      };
+
+      window.openFeedback = function () {
+        document.getElementById('feedbackModal').classList.add('show');
+      };
+
+      window.closeFeedback = function () {
+        document.getElementById('feedbackModal').classList.remove('show');
+      };
+
+      document.getElementById('feedbackBtn').onclick = () => openFeedback();
+      document.getElementById('feedbackModal').onclick = (e) => {
+        if (e.target === document.getElementById('feedbackModal')) closeFeedback();
+      };
+
+      // Event Listeners
+      dropZone.addEventListener('click', () => pdfInput.click());
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
+
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type === 'application/pdf') {
+          loadPDF(file);
+        } else {
+          showToast('Please drop a PDF file', 'error');
+        }
+      });
+
+      pdfInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) loadPDF(file);
+      });
+
+      prevBtn.addEventListener('click', async () => {
+        if (currentPage > 1) {
+          currentPage--;
+          await drawPreview();
+        }
+      });
+
+      nextBtn.addEventListener('click', async () => {
+        if (currentPage < totalPages) {
+          currentPage++;
+          await drawPreview();
+        }
+      });
+
+      [wmText, wmSize, wmOpacity, wmColor, wmRot, wmPosX, wmPosY].forEach(el => {
+        el.addEventListener('input', async () => {
+          updateControlLabels();
+          updateQuickButtons();
+          if (pdfDoc) await drawPreview();
+        });
+      });
+
+      posButtons.forEach(btn => {
+        btn.addEventListener('click', async () => {
+          wmPosX.value = btn.dataset.x;
+          wmPosY.value = btn.dataset.y;
+          updateControlLabels();
+          updateQuickButtons();
+          if (pdfDoc) await drawPreview();
+        });
+      });
+
+      downloadBtn.addEventListener('click', exportWatermarkedPDF);
+
+      updateControlLabels();
+      updateQuickButtons();
+      initRatingStars();
+    })();
+  </script>
+</body>
+</html>

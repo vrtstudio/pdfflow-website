@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Feedback - PDFFlow</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui, sans-serif; background: #f5f7fa; padding: 40px 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { margin-bottom: 20px; }
+        
+        /* Professional Loading Animation */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.4s ease;
+        }
+        .loading-overlay.hide {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .loader {
+            text-align: center;
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid #e5e7eb;
+            border-top-color: #10b981;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loader p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+        
+        .main-content {
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .main-content.show {
+            opacity: 1;
+        }
+        
+        /* Stats Cards */
+        .stats {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+            display: flex;
+            gap: 20px;
+            justify-content: space-around;
+            text-align: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .stat-box { flex: 1; }
+        .stat-number { font-size: 28px; font-weight: 700; color: #10b981; }
+        .stat-label { font-size: 13px; color: #6b7280; margin-top: 4px; }
+        
+        /* Feedback Cards */
+        .feedback-card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            transition: all 0.2s ease;
+        }
+        .feedback-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .rating { color: #fbbf24; margin-bottom: 10px; font-size: 16px; letter-spacing: 2px; }
+        .message { font-size: 14px; color: #374151; margin-bottom: 10px; line-height: 1.5; }
+        .meta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .tool-badge { background: #ecfdf5; color: #059669; padding: 4px 12px; border-radius: 20px; font-size: 12px; }
+        .contact-badge { background: #eff6ff; color: #3b82f6; padding: 4px 12px; border-radius: 20px; font-size: 12px; }
+        .date-text { font-size: 12px; color: #9ca3af; }
+        
+        /* Buttons */
+        .action-buttons { margin-bottom: 24px; }
+        button {
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            margin-right: 12px;
+        }
+        .btn-refresh { background: #6b7280; color: white; }
+        .btn-export { background: #3b82f6; color: white; }
+        .btn-clear { background: #ef4444; color: white; }
+        button:hover { transform: translateY(-1px); filter: brightness(105%); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        
+        .no-data {
+            text-align: center;
+            padding: 60px;
+            background: white;
+            border-radius: 16px;
+            color: #9ca3af;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 12px;
+        }
+        
+        /* Simple Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            z-index: 1000;
+            animation: toastIn 0.25s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .toast.success { background: #10b981; }
+        .toast.error { background: #ef4444; }
+        .toast.warning { background: #f59e0b; }
+        .toast.info { background: #3b82f6; }
+        @keyframes toastIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-out {
+            animation: toastOut 0.25s ease forwards;
+        }
+        @keyframes toastOut {
+            to { transform: translateX(100%); opacity: 0; }
+        }
+        
+        /* Simple Confirm Modal */
+        .confirm-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+        }
+        .confirm-modal.show { display: flex; }
+        .confirm-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 380px;
+            width: 90%;
+            padding: 24px;
+            text-align: center;
+        }
+        .confirm-content h3 { font-size: 18px; margin-bottom: 10px; }
+        .confirm-content p { font-size: 14px; color: #6b7280; margin-bottom: 24px; }
+        .confirm-buttons { display: flex; gap: 12px; justify-content: center; }
+        .confirm-buttons button { margin: 0; padding: 8px 24px; }
+        .btn-cancel { background: #9ca3af !important; }
+    </style>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loader">
+        <div class="spinner"></div>
+        <p>Loading feedback...</p>
+    </div>
+</div>
+
+<!-- Confirm Modal -->
+<div id="confirmModal" class="confirm-modal">
+    <div class="confirm-content">
+        <h3 id="modalTitle">Confirm</h3>
+        <p id="modalMessage">Are you sure?</p>
+        <div class="confirm-buttons">
+            <button class="btn-cancel" onclick="closeConfirmModal()">Cancel</button>
+            <button id="confirmOkBtn" style="background: #ef4444;">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div id="mainContent" class="main-content">
+    <div class="container">
+        <h1>📋 User Feedback</h1>
+        
+        <div class="stats" id="stats">
+            <div class="stat-box">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">Total Feedback</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="avgRating">0</div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="fiveStarCount">0</div>
+                <div class="stat-label">5 Star Reviews</div>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn-refresh" onclick="refreshData()">🔄 Refresh</button>
+            <button class="btn-export" id="exportBtn" onclick="confirmExport()">📥 Export JSON</button>
+            <button class="btn-clear" id="clearBtn" onclick="confirmClear()">🗑️ Clear All</button>
+        </div>
+        
+        <div id="feedbackList"></div>
+        <div class="footer">
+            <p>Feedback is stored locally in your browser. Only you can see this.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let pendingAction = null;
+    
+    // Page load - 2 second loading animation
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const mainContent = document.getElementById('mainContent');
+            loadingOverlay.classList.add('hide');
+            mainContent.classList.add('show');
+            setTimeout(function() { 
+                loadingOverlay.style.display = 'none'; 
+            }, 400);
+        }, 2000);
+    });
+    
+    // Toast function
+    function showToast(message, type = 'success') {
+        const existingToasts = document.querySelectorAll('.toast');
+        existingToasts.forEach(t => t.remove());
+        
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.classList.add('toast-out');
+            setTimeout(() => toast.remove(), 250);
+        }, 2800);
+    }
+    
+    // Confirm Modal
+    function showConfirmModal(title, message, onConfirm, confirmColor = '#ef4444') {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        document.getElementById('confirmOkBtn').style.background = confirmColor;
+        document.getElementById('confirmModal').classList.add('show');
+        pendingAction = onConfirm;
+    }
+    
+    function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.remove('show');
+        pendingAction = null;
+    }
+    
+    document.getElementById('confirmOkBtn').onclick = () => {
+        if (pendingAction) pendingAction();
+        closeConfirmModal();
+    };
+    
+    // Refresh Data
+    function refreshData() {
+        const btn = document.querySelector('.btn-refresh');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⟳ Refreshing...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            loadFeedback();
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            showToast('Feedback refreshed', 'info');
+        }, 600);
+    }
+    
+    // Export with confirmation
+    function confirmExport() {
+        const feedback = JSON.parse(localStorage.getItem('pdfflow_feedback') || '[]');
+        if (feedback.length === 0) {
+            showToast('No feedback to export', 'warning');
+            return;
+        }
+        showConfirmModal('Export Feedback', `Export ${feedback.length} feedback entries?`, performExport, '#3b82f6');
+    }
+    
+    function performExport() {
+        const btn = document.getElementById('exportBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ Exporting...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            const data = localStorage.getItem('pdfflow_feedback');
+            const blob = new Blob([data], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `feedback_${new Date().toISOString().slice(0,19)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            showToast(`✓ Exported ${JSON.parse(data).length} entries`, 'success');
+        }, 500);
+    }
+    
+    // Clear with confirmation
+    function confirmClear() {
+        const feedback = JSON.parse(localStorage.getItem('pdfflow_feedback') || '[]');
+        if (feedback.length === 0) {
+            showToast('No feedback to clear', 'warning');
+            return;
+        }
+        showConfirmModal('Delete All', `Delete ${feedback.length} feedback entries? This cannot be undone.`, performClear, '#ef4444');
+    }
+    
+    function performClear() {
+        const btn = document.getElementById('clearBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ Deleting...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            localStorage.removeItem('pdfflow_feedback');
+            loadFeedback();
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+            showToast('✓ All feedback cleared', 'warning');
+        }, 500);
+    }
+    
+    // Load and display feedback
+    function loadFeedback() {
+        const feedback = JSON.parse(localStorage.getItem('pdfflow_feedback') || '[]');
+        const container = document.getElementById('feedbackList');
+        
+        document.getElementById('totalCount').textContent = feedback.length;
+        if (feedback.length > 0) {
+            const avg = feedback.reduce((s, f) => s + f.rating, 0) / feedback.length;
+            document.getElementById('avgRating').textContent = avg.toFixed(1);
+            document.getElementById('fiveStarCount').textContent = feedback.filter(f => f.rating === 5).length;
+        } else {
+            document.getElementById('avgRating').textContent = '0';
+            document.getElementById('fiveStarCount').textContent = '0';
+        }
+        
+        if (feedback.length === 0) {
+            container.innerHTML = '<div class="no-data"><p>📭 No feedback yet</p><p style="font-size: 12px; margin-top: 6px;">Submit feedback from PDF tools to see it here</p></div>';
+            return;
+        }
+        
+        container.innerHTML = feedback.slice().reverse().map(fb => `
+            <div class="feedback-card">
+                <div class="rating">${'★'.repeat(fb.rating)}${'☆'.repeat(5-fb.rating)}</div>
+                <div class="message">${escapeHtml(fb.message || 'No message')}</div>
+                <div class="meta">
+                    <span class="tool-badge">📄 ${fb.tool || 'PDF Tool'}</span>
+                    <span class="date-text">📅 ${new Date(fb.date).toLocaleDateString()}</span>
+                    ${fb.contact ? '<span class="contact-badge">📧 Contact allowed</span>' : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    loadFeedback();
+</script>
+</body>
+</html>

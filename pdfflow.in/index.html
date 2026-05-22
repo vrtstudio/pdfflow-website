@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>PDFFlow - Complete PDF Tools Suite</title>
+    <meta name="description" content="PDFFlow - All-in-one PDF platform. Merge, edit, sign, compress, watermark, summarize, protect, and unlock PDFs.">
+    <meta name="keywords" content="PDF tools, merge PDF, edit PDF, sign PDF, compress PDF, PDF watermark, PDF summarize, protect PDF, unlock PDF, word to PDF">
+    <meta name="google-adsense-account" content="ca-pub-XXXXXXXXXXXXXXXX">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- PDF Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: linear-gradient(135deg, #f8fafc 0%, #ecfdf5 100%); }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+        
+        /* Tool Cards */
+        .tool-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); background: white; border-radius: 16px; border: 1px solid #e5e7eb; padding: 20px; cursor: pointer; text-align: center; }
+        .tool-card:hover { transform: translateY(-6px); box-shadow: 0 20px 25px -12px rgba(16, 185, 129, 0.25); }
+        
+        /* Feature Cards */
+        .feature-card { background: white; border-radius: 16px; padding: 24px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.3s ease; }
+        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        
+        /* Buttons */
+        .btn-primary { background: linear-gradient(135deg, #10b981 0%, #059669 100%); transition: all 0.3s ease; color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+        .btn-primary:hover { background: linear-gradient(135deg, #059669 0%, #047857 100%); transform: translateY(-2px); box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4); }
+        
+        /* Tools Grid - Mobile Friendly */
+        .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        @media (max-width: 768px) { .tools-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .features-grid { grid-template-columns: 1fr; gap: 16px; } }
+        
+        /* Gradient Text */
+        .gradient-text { background: linear-gradient(135deg, #1e293b 0%, #10b981 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        
+        /* Logo */
+        .logo-container { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .logo-icon { width: 38px; height: 38px; background: linear-gradient(135deg, #10b981, #047857); border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); }
+        .logo-icon svg { width: 20px; height: 20px; color: white; }
+        .logo-text { font-size: 22px; font-weight: 800; }
+        .logo-text span:first-child { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo-text span:last-child { background: linear-gradient(135deg, #10b981 0%, #059669 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo-dot { width: 6px; height: 6px; background: #10b981; border-radius: 50%; display: inline-block; margin-left: 2px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        /* Mobile Menu */
+        .mobile-menu-btn { display: none; background: none; border: none; font-size: 24px; cursor: pointer; color: #4b5563; }
+        .nav-links { display: flex; gap: 24px; align-items: center; }
+        .nav-links a { text-decoration: none; color: #4b5563; font-weight: 500; transition: color 0.2s; }
+        .nav-links a:hover { color: #10b981; }
+        
+        @media (max-width: 768px) {
+            .mobile-menu-btn { display: block; }
+            .nav-links { display: none; position: absolute; top: 70px; left: 0; right: 0; background: white; flex-direction: column; padding: 20px; border-bottom: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); z-index: 100; }
+            .nav-links.show { display: flex; }
+            .nav-links a { padding: 10px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav style="background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 50;">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; height: 70px;">
+            <!-- Logo -->
+            <div class="logo-container" onclick="location.href='/'">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <span>PDF</span><span>Flow</span>
+                    <span class="logo-dot"></span>
+                </div>
+            </div>
+            
+            <!-- Desktop Nav -->
+            <div class="nav-links" id="navLinks">
+                <a href="#">Home</a>
+                <a href="#" onclick="document.getElementById('tools-section').scrollIntoView({behavior:'smooth'}); return false;">Tools</a>
+                <a href="#" onclick="document.getElementById('features-section').scrollIntoView({behavior:'smooth'}); return false;">Features</a>
+                <a href="#" onclick="showAboutPage(); return false;">About</a>
+                <a href="#" onclick="showContactPage(); return false;">Contact</a>
+            </div>
+            
+            <!-- Contact Button -->
+            <button onclick="showContactPage()" style="background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 10px; font-weight: 500; cursor: pointer;">
+                <i class="fas fa-envelope mr-1"></i>Contact
+            </button>
+            
+            <!-- Mobile Menu Button -->
+            <button class="mobile-menu-btn" onclick="document.getElementById('navLinks').classList.toggle('show')">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section style="text-align: center; padding: 60px 20px; max-width: 800px; margin: 0 auto;">
+    <div style="display: inline-block; background: #d1fae5; padding: 6px 16px; border-radius: 30px; margin-bottom: 20px;">
+        <span style="color: #059669; font-size: 14px;">✨ Every tool you need to work with PDFs</span>
+    </div>
+    <h1 class="gradient-text" style="font-size: 48px; font-weight: 800; margin-bottom: 16px;">PDFFlow</h1>
+    <p style="font-size: 18px; color: #4b5563; margin-bottom: 10px;">All-in-one PDF platform. Merge, watermark, compress, protect & unlock.</p>
+    <p style="color: #6b7280; margin-bottom: 30px;">100% Free • No Registration • Works in Browser</p>
+    <button onclick="document.getElementById('tools-section').scrollIntoView({behavior:'smooth'})" class="btn-primary">
+        <i class="fas fa-play mr-2"></i>Try PDF Tools
+    </button>
+</section>
+
+<!-- Tools Grid Section -->
+<section id="tools-section" style="max-width: 1200px; margin: 0 auto; padding: 40px 20px;">
+    <div style="text-align: center; margin-bottom: 40px;">
+        <h2 style="font-size: 32px; font-weight: 700; margin-bottom: 12px;">All PDF Tools You Need</h2>
+        <p style="color: #6b7280;">Choose from our collection of professional PDF tools</p>
+    </div>
+    
+    <div class="tools-grid">
+        <div class="tool-card" onclick="openTool('add-watermark')">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-water" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">Add Watermark</h3>
+            <p style="color: #6b7280; font-size: 13px;">Protect documents</p>
+        </div>
+        
+        <div class="tool-card" onclick="openTool('sign')">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-signature" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">Sign PDF</h3>
+            <p style="color: #6b7280; font-size: 13px;">Digital signatures</p>
+        </div>
+        
+        <div class="tool-card" onclick="showComingSoon()">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-object-group" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">Merge PDFs</h3>
+            <p style="color: #6b7280; font-size: 13px;">Combine PDFs</p>
+        </div>
+        
+        <div class="tool-card" onclick="showComingSoon()">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-compress-alt" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">Compress PDF</h3>
+            <p style="color: #6b7280; font-size: 13px;">Reduce file size</p>
+        </div>
+        
+        <div class="tool-card" onclick="showComingSoon()">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-lock" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">Protect PDF</h3>
+            <p style="color: #6b7280; font-size: 13px;">Add password</p>
+        </div>
+        
+        <div class="tool-card" onclick="showComingSoon()">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-unlock-alt" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">Unlock PDF</h3>
+            <p style="color: #6b7280; font-size: 13px;">Remove password</p>
+        </div>
+        
+        <div class="tool-card" onclick="showComingSoon()">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-file-word" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">Word to PDF</h3>
+            <p style="color: #6b7280; font-size: 13px;">Convert Word</p>
+        </div>
+        
+        <div class="tool-card" onclick="showComingSoon()">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-file-alt" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">PDF Summarize</h3>
+            <p style="color: #6b7280; font-size: 13px;">Extract insights</p>
+        </div>
+        
+        <div class="tool-card" onclick="showComingSoon()">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-file-pdf" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">PDF to Word</h3>
+            <p style="color: #6b7280; font-size: 13px;">Convert to Word</p>
+        </div>
+        
+        <div class="tool-card" onclick="showComingSoon()">
+            <div style="width: 48px; height: 48px; background: #d1fae5; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                <i class="fas fa-pen" style="color: #10b981; font-size: 22px;"></i>
+            </div>
+            <h3 style="margin-bottom: 6px;">Edit PDF</h3>
+            <p style="color: #6b7280; font-size: 13px;">Edit content</p>
+        </div>
+    </div>
+</section>
+
+<!-- Why Choose PDFFlow Section -->
+<section id="features-section" style="max-width: 1200px; margin: 0 auto; padding: 60px 20px;">
+    <div style="text-align: center; margin-bottom: 48px;">
+        <h2 style="font-size: 32px; font-weight: 700; margin-bottom: 12px;">Why Choose PDFFlow?</h2>
+        <p style="color: #6b7280;">Built with modern technology for the best PDF experience</p>
+    </div>
+    
+    <div class="features-grid">
+        <!-- Feature 1: Secure & Private -->
+        <div class="feature-card">
+            <div style="width: 64px; height: 64px; background: #d1fae5; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                <i class="fas fa-shield-alt" style="color: #10b981; font-size: 28px;"></i>
+            </div>
+            <h3 style="font-size: 20px; font-weight: 600; margin-bottom: 8px;">Secure & Private</h3>
+            <p style="color: #6b7280; font-size: 14px; line-height: 1.5;">Your files never leave your device. Processed entirely in your browser.</p>
+        </div>
+        
+        <!-- Feature 2: Lightning Fast -->
+        <div class="feature-card">
+            <div style="width: 64px; height: 64px; background: #d1fae5; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                <i class="fas fa-bolt" style="color: #10b981; font-size: 28px;"></i>
+            </div>
+            <h3 style="font-size: 20px; font-weight: 600; margin-bottom: 8px;">Lightning Fast</h3>
+            <p style="color: #6b7280; font-size: 14px; line-height: 1.5;">Process PDFs in seconds with our optimized engine.</p>
+        </div>
+        
+        <!-- Feature 3: Completely Free -->
+        <div class="feature-card">
+            <div style="width: 64px; height: 64px; background: #d1fae5; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                <i class="fas fa-infinity" style="color: #10b981; font-size: 28px;"></i>
+            </div>
+            <h3 style="font-size: 20px; font-weight: 600; margin-bottom: 8px;">Completely Free</h3>
+            <p style="color: #6b7280; font-size: 14px; line-height: 1.5;">No hidden costs, no premium plans. All tools are free forever.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer style="background: #111827; color: white; padding: 40px 20px; margin-top: 40px;">
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 32px; margin-bottom: 32px;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
+                    <div style="width: 32px; height: 32px; background: #10b981; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                    </div>
+                    <span style="font-weight: bold; font-size: 18px;">PDFFlow</span>
+                </div>
+                <p style="color: #9ca3af; font-size: 14px;">Every tool you need to work with PDFs</p>
+                <p style="color: #6b7280; font-size: 12px; margin-top: 8px;">contact@pdfflow.in</p>
+            </div>
+            <div>
+                <h4 style="margin-bottom: 16px;">Tools</h4>
+                <ul style="list-style: none; color: #9ca3af; font-size: 14px;">
+                    <li style="margin-bottom: 8px;"><a href="#" onclick="openTool('add-watermark'); return false;" style="color: #9ca3af; text-decoration: none;">Add Watermark</a></li>
+                    <li style="margin-bottom: 8px;"><a href="#" onclick="openTool('sign'); return false;" style="color: #9ca3af; text-decoration: none;">Sign PDF</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 style="margin-bottom: 16px;">Company</h4>
+                <ul style="list-style: none; color: #9ca3af; font-size: 14px;">
+                    <li style="margin-bottom: 8px;"><a href="#" onclick="showAboutPage(); return false;" style="color: #9ca3af; text-decoration: none;">About Us</a></li>
+                    <li style="margin-bottom: 8px;"><a href="#" onclick="showContactPage(); return false;" style="color: #9ca3af; text-decoration: none;">Contact</a></li>
+                    <li style="margin-bottom: 8px;"><a href="#" onclick="showPrivacyPage(); return false;" style="color: #9ca3af; text-decoration: none;">Privacy Policy</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 style="margin-bottom: 16px;">Legal</h4>
+                <ul style="list-style: none; color: #9ca3af; font-size: 14px;">
+                    <li style="margin-bottom: 8px;"><a href="#" onclick="showTermsPage(); return false;" style="color: #9ca3af; text-decoration: none;">Terms of Service</a></li>
+                    <li style="margin-bottom: 8px;"><a href="#" onclick="showDisclaimerPage(); return false;" style="color: #9ca3af; text-decoration: none;">Disclaimer</a></li>
+                </ul>
+            </div>
+        </div>
+        <div style="text-align: center; padding-top: 24px; border-top: 1px solid #1f2937; color: #6b7280; font-size: 14px;">
+            <p>&copy; 2025 PDFFlow. All rights reserved. | contact@pdfflow.in</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.style.cssText = `position: fixed; bottom: 20px; right: 20px; background: ${type === 'success' ? '#10b981' : '#ef4444'}; color: white; padding: 12px 20px; border-radius: 12px; z-index: 1000; animation: slideIn 0.3s ease;`;
+        toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-2"></i>${message}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    function showComingSoon() {
+        showToast('This tool is coming soon!', 'info');
+    }
+    
+    function openTool(toolName) {
+        if (toolName === 'add-watermark') {
+            window.location.href = '/tools/add-watermark.html';
+        } else if (toolName === 'sign') {
+            window.location.href = '/tools/sign-pdf.html';
+        }
+    }
+    
+    function showAboutPage() {
+        window.location.href = '/pages/about.html';
+    }
+    
+    function showContactPage() {
+        window.location.href = '/pages/contact.html';
+    }
+    
+    function showPrivacyPage() {
+        window.location.href = '/pages/privacy-policy.html';
+    }
+    
+    function showTermsPage() {
+        window.location.href = '/pages/terms.html';
+    }
+    
+    function showDisclaimerPage() {
+        window.location.href = '/pages/disclaimer.html';
+    }
+</script>
+
+<style>
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+</style>
+</body>
+</html>
